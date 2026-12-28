@@ -9,6 +9,7 @@ import (
 	"net/url"
 
 	"github.com/libdns/libdns"
+	"golang.org/x/net/idna"
 )
 
 func (p *Provider) createRecord(ctx context.Context, zoneInfo cfZone, record libdns.Record) (cfDNSRecord, error) {
@@ -147,6 +148,14 @@ func (p *Provider) getZoneInfo(ctx context.Context, zoneName string) (cfZone, er
 	if len(zones) != 1 {
 		return cfZone{}, fmt.Errorf("expected 1 zone, got %d for %s", len(zones), zoneName)
 	}
+
+	// Cloudflare returns IDN zone names in Unicode, but only matches Punycode
+	// when filtering records by name.
+	asciiName, err := idna.Punycode.ToASCII(zones[0].Name)
+	if err != nil {
+		return cfZone{}, fmt.Errorf("converting zone name %q to ASCII: %v", zones[0].Name, err)
+	}
+	zones[0].Name = asciiName
 
 	// cache this zone for possible reuse
 	p.zones[zoneName] = zones[0]
