@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/libdns/libdns"
 )
@@ -66,7 +67,8 @@ func (p *Provider) getDNSRecords(ctx context.Context, zoneInfo cfZone, rec libdn
 
 	qs := make(url.Values)
 	qs.Set("type", rr.Type)
-	qs.Set("name", libdns.AbsoluteName(rr.Name, zoneInfo.Name))
+	// Cloudflare's name filter matches nothing if the name has a trailing dot.
+	qs.Set("name", strings.TrimSuffix(libdns.AbsoluteName(rr.Name, zoneInfo.Name), "."))
 
 	if matchContent {
 		// TXT is matched client-side by decoded value (below): Cloudflare
